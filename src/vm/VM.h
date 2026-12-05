@@ -5,6 +5,7 @@
 #include <vector>
 #include <string_view>
 #include <memory>
+#include <expected>
 
 #include "VMStack.h"
 #include "LocalStore.h"
@@ -22,7 +23,8 @@ enum class ExitStatus {
     UNKNOWN_OPCODE,
     FILE_OPEN_ERROR,
     ARGUMENT_ERROR,
-    VM_OBJECT_ERROR
+    VM_OBJECT_ERROR,
+    LIBRARY_ERROR
 };
 
 class VM {
@@ -31,9 +33,9 @@ class VM {
     constexpr static std::size_t CALL_STACK_SIZE = 1024;
 
 public:
-    explicit VM(std::vector<std::uint8_t> bytecode);
+    explicit VM(std::vector<std::uint8_t> bytecode) noexcept;
 
-    static auto from_file(std::string_view path) -> VM;
+    static auto from_file(std::string_view path) noexcept -> std::expected<VM, const char*>;
 
     auto run() -> void;
 
@@ -42,6 +44,9 @@ public:
 
     [[nodiscard]]
     auto get_program_counter() const -> std::size_t { return instruction_pointer_ - bytecode_.data(); }
+
+    [[nodiscard]]
+    auto construction_failed() const -> const char* { return error_; }
 
     // debug
     [[nodiscard]]
@@ -68,5 +73,7 @@ private:
     std::vector<NativeFunction> natives_;
 
     ExitStatus status_ = ExitStatus::OK;
+
+    const char* error_ = nullptr;
 };
 }

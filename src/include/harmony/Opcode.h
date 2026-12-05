@@ -107,7 +107,8 @@ enum class Opcode : std::uint8_t {
 
     NATIVE_CALL,
 
-    HALT        // Halt the vm
+    HALT,        // Halt the vm
+    COUNT
 };
 }
 

@@ -1,44 +1,46 @@
 #include <fstream>
-#include <iostream>
 #include <cstdint>
+#include <cstdio>
 
 #include "VM.h"
 
-auto main(int argc, char* argv[]) -> int {
+auto main(const int argc, char* argv[]) -> int {
     using namespace harmony;
 
     if (argc < 2) {
-        std::cerr << "Please put the file name of your program!\n";
+        std::fprintf(stderr, "Please put the file name of your program!\n");
         return static_cast<int>(ExitStatus::ARGUMENT_ERROR);
     }
 
-    try {
-        auto vm = VM::from_file(argv[1]);
-        vm.run();
+    std::expected<VM, const char*> vm = VM::from_file(argv[1]);
+    if (!vm.has_value()) {
+        std::fprintf(stderr, "%s\n", vm.error());
+        return static_cast<int>(ExitStatus::VM_OBJECT_ERROR);
+    }
 
-        auto exit_status = vm.get_status();
-        switch (exit_status) {
-            case ExitStatus::UNKNOWN_OPCODE: {
-                const std::uintptr_t fail_address_from_base = vm.get_instruction_pointer() - vm.get_program_base() - 1;
-                std::cerr << "HarmonyVM has encountered an unknown opcode 0x" << std::hex << static_cast<unsigned>(vm.get_instruction_pointer()[-1])
-                          << " at 0x" << fail_address_from_base << std::dec << '\n';
-                break;
-            }
-            case ExitStatus::ERR:
-                std::cerr << "HarmonyVM has encountered an unknown error!\n";
-                break;
-            default:
-                break;
+    if (const char* err = vm->construction_failed()) {
+        std::fprintf(stderr, "%s\n", err);
+        return static_cast<int>(ExitStatus::VM_OBJECT_ERROR);
+    }
+
+    vm->run();
+
+    auto exit_status = vm->get_status();
+    switch (exit_status) {
+        case ExitStatus::UNKNOWN_OPCODE: {
+            const auto ip = vm->get_instruction_pointer() - 1;
+            const std::uintptr_t fail_address_from_base = ip - vm->get_program_base();
+            std::fprintf(stderr, "Unknown opcode %x at %lu\n", *ip, fail_address_from_base);
+            break;
         }
-
-        std::cout << "Exited at " << vm.get_program_counter() << " bytes!\n"
-                     "The bytecode was " << vm.bytecode_size() << " bytes \n";
-
-        return static_cast<int>(exit_status);
-    }
-    catch (const std::exception& e) {
-        std::cerr << e.what() << '\n';
+        case ExitStatus::ERR:
+            std::fprintf(stderr,"HarmonyVM has encountered an unknown error!\n");
+            break;
+        default:
+            break;
     }
 
-    return static_cast<int>(ExitStatus::VM_OBJECT_ERROR);
+    std::printf("[INFO] Exited at %p, the program was %zx bytes\n", vm->get_instruction_pointer(), vm->bytecode_size());
+
+    return static_cast<int>(exit_status);
 }
