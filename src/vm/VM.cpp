@@ -691,4 +691,10 @@ auto VM::run() -> void {
 #pragma GCC diagnostic pop
 #endif
 
+auto VM::push_args(const std::size_t argc, char** argv) -> void {
+    for (std::size_t i = 0; i < argc; ++i)
+        operand_stack_.push(reinterpret_cast<std::uint64_t>(argv[i]));
+
+    operand_stack_.push(argc);
+}
 }

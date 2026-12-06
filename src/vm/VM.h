@@ -48,6 +48,8 @@ public:
     [[nodiscard]]
     auto construction_failed() const -> const char* { return error_; }
 
+    auto push_args(std::size_t argc, char** argv) -> void;
+
     // debug
     [[nodiscard]]
     auto get_instruction_pointer() const -> const std::uint8_t* { return instruction_pointer_; }

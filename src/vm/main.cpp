@@ -23,6 +23,7 @@ auto main(const int argc, char* argv[]) -> int {
         return static_cast<int>(ExitStatus::VM_OBJECT_ERROR);
     }
 
+    vm->push_args(argc - 2, argv + 2);
     vm->run();
 
     auto exit_status = vm->get_status();
