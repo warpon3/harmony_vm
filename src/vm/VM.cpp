@@ -8,6 +8,7 @@
 #include <cstring>
 #include <cstdio>
 #include <expected>
+#include <filesystem>
 
 #include <harmony/Opcode.h>
 
@@ -44,7 +45,8 @@ namespace {
 
         const std::size_t lib_count = *header_it++;
         for (std::size_t lib_idx = 0; lib_idx < lib_count; ++lib_idx) {
-            void* library = dlopen(reinterpret_cast<const char*>(header_it), RTLD_LAZY);
+            const auto lib_name = std::filesystem::canonical(reinterpret_cast<const char*>(header_it));
+            void* library = dlopen(lib_name.c_str(), RTLD_LAZY);
 
             if (!library) {
                 std::fprintf(stderr, "[CRITICAL] Error loading %s: %s\n", reinterpret_cast<const char*>(header_it), dlerror());
