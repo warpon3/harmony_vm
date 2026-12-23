@@ -141,10 +141,6 @@ auto VM::native_call(const std::size_t idx) -> void {
 #endif
 
 auto VM::run() -> void {
-    /* TODO: Make this goto dispatch
-     * it is just horrible
-     */
-
     using namespace utilities;
 
     static void* dispatch_table[256] = {
